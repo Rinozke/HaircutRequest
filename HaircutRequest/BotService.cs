@@ -1,0 +1,229 @@
+    using System.Globalization;
+    using System.Net.Http.Headers;
+    using System.Security.Cryptography.X509Certificates;
+    using Telegram.Bot.Types;
+
+    public class BotService
+    {
+        Dictionary<long, HaircutRequest> notFullInfo = new Dictionary<long, HaircutRequest>();
+        Dictionary<long, Stages> _stages = new Dictionary<long, Stages>();
+        private readonly WorkSchedule _schedule;
+
+        public BotService(WorkSchedule schedule)
+        {
+            _schedule = schedule;
+        }
+
+        public string HandleMessage(long chatId, string text)
+        {
+            if (text == "Отмена")
+            {
+                _stages[chatId] = Stages.Menu;
+                notFullInfo.Remove(chatId);
+
+                return "Возвращаю вас в главное меню!";
+            }
+
+            if (!_stages.ContainsKey(chatId))
+            {
+                _stages[chatId] = Stages.Menu;
+            }
+
+            switch(_stages[chatId])
+            {
+                case Stages.Menu :
+                switch(text)
+                {
+                    case "Оставить заявку" :
+                    notFullInfo[chatId] = new HaircutRequest {ChatId = chatId};
+                    _stages[chatId] = Stages.Service;
+                    return "Выберите услугу: \n Стрижка\n Борода\n Стрижка + Борода";
+
+                    case "Наши услуги и цены: " :
+                    return notFullInfo[chatId].Service("Стрижка", 30m, "45 мин");
+                    
+                    case "Контакты: " :
+                    return "Ул. Аэродромная, 123A\n +375112233344";
+
+                    default :
+                    return "Здравствуйте, выберете пункт меню!";
+                }
+
+                case Stages.Service :
+                switch (text)
+                    {
+                        case "Стрижка" :
+                        notFullInfo[chatId].Service("Стрижка", 30m, "45 мин");
+                        _stages[chatId] = Stages.ChouseMaster;
+                        return "Выберите мастера: \n Максим \n Алексей ";
+
+                        case "Борода" :
+                        notFullInfo[chatId].Service("Борода", 20m, "20 мин");
+                        _stages[chatId] = Stages.ChouseMaster;
+                        return "Выберите мастера: \n Максим \n Алексей ";
+
+                        case "Стрижка + Борода" :
+                        notFullInfo[chatId].Service("Стрижка + Борода", 45m, "1 час");
+                        _stages[chatId] = Stages.ChouseMaster;
+                        return "Выберите мастера:\n Максим \n Алексей ";
+
+                        default :
+                        return "Выберите из предоставленных услуг";
+                    }
+
+                case Stages.ChouseMaster :
+                switch (text)
+                {
+                    case "Алексей" :
+                    notFullInfo[chatId].ChouseMaster = text;
+                    _stages[chatId] = Stages.Date;
+                    return "Выберите дату";
+
+                    case "Максим" :
+                    notFullInfo[chatId].ChouseMaster = text;
+                    _stages[chatId] = Stages.Date;
+                    return "Выберите дату";
+
+                    case "Любой свободный" :
+                    notFullInfo[chatId].ChouseMaster = text;
+                    _stages[chatId] = Stages.Date;
+                    return "Выберите дату";
+
+                    default :
+                    return "Выберите пожалуйста мастера";
+                }
+
+                case Stages.Date :                
+
+                if (IsValidDay(text, out DateOnly date))
+                {
+                    notFullInfo[chatId].DateService = date;
+                    _stages[chatId] = Stages.Time;
+                }
+                else
+                {
+                    notFullInfo.Remove(chatId);
+                    _stages[chatId] = Stages.Date;
+                    return "Введите рабочий день!";
+                }
+                
+                return "Введите время записи";
+
+                default :
+                return "Что-то пошло не так";
+            }
+
+        }
+
+    public static bool Overlaps(DateTime startA, DateTime endA, DateTime startB, DateTime endB)
+    {
+        return !(endA <= startB || endB <= startA); // пересекается ли запись 
+    }
+
+    public static List<TimeOnly> GetFreeSlot (WorkSchedule schedule, DateOnly date, string master, TimeSpan duraction, List<Booking> bookings)
+    {
+        List<TimeOnly> result = new List<TimeOnly>(); // создание (пока еще пустого) списка с записями 
+        var slot = schedule.Open; // создаем переменную типа TimeOnly - это наш слот запсии, в которе передаем начальное значение - открытие магазина 
+
+        while(slot < schedule.Close) // создаем цикл, заполняюший список до конца. schedule.Close - время закрытия барбера, поэтому он не <=
+        {
+            DateTime start = date.ToDateTime(slot); // создаем переменную начала записи
+            DateTime end = start + duraction; // создаем переменную окончания записи
+
+            bool isFree = true; // булевая переменная проверки свободно ли время мастера 
+
+            if (end > date.ToDateTime(schedule.Close)) // если вермя конца записи равно или больше закрытия, то меняем значение на ложное 
+            {
+                isFree = false;
+            }
+
+            foreach (var b in bookings)
+            {
+                if(b.Master == master && Overlaps(start, end, b.Start, b.End)) // проверка записи у мастера. Мастер и свободно ли у него время
+                //если да, то меняем на ложное
+                {
+                    isFree = false;
+                }
+            }
+
+            if(isFree)
+            {
+                result.Add(slot); // если у мастера время было свободно, то добавляем слот записи в список
+            }
+
+            slot = slot.Add(schedule.Step); // изменяем значение слота на +шаг и идем по списку дальше
+        }
+        
+        return result;
+    }
+
+    public List<TimeOnly> GetFreeSlotsAny (WorkSchedule schedule, DateOnly date, List<string> masters, TimeSpan duraction, List<Booking> bookings)
+    {
+        List<TimeOnly> getFreeSlotsAny = new();
+
+        foreach(var m in masters)
+        {
+            var slot = GetFreeSlot(schedule, date, m, duraction, bookings);
+            
+            getFreeSlotsAny = slot.Union(getFreeSlotsAny).OrderBy(t => t).ToList();
+
+        }
+        return getFreeSlotsAny;
+    }
+
+    public string? GetAnyMaster (WorkSchedule schedule, DateOnly date, TimeOnly time, List<string> masters, TimeSpan duraction, List<Booking> bookings)
+    {
+        foreach(var m in masters)
+        {
+            var slot = GetFreeSlot(schedule, date, m, duraction, bookings);
+            if (slot.Contains(time))
+            {
+                return m;
+            }
+        }
+
+        return null;
+    }
+
+    public static bool IsValidDay(string text, out DateOnly date)
+    {
+
+     bool isValid = DateOnly.TryParseExact(text, "dd.MM.yyyy",CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly parseDate);
+
+     var dayOfWeek = parseDate.DayOfWeek;
+     if(!isValid || dayOfWeek == DayOfWeek.Sunday)
+    {
+        
+        date = default;
+        return false;
+    }
+        date = parseDate;
+        return true;         
+    }
+
+    public static void PrintDays()
+    {
+        List<DateOnly> availableDays = new();
+
+        DateOnly dateNow= DateOnly.FromDateTime(DateTime.Now); // сегодня 
+
+        DateOnly twoWeeksDate = dateNow.AddDays(14); 
+        
+        availableDays.Add(twoWeeksDate);// сегодня + две недели
+
+        System.Console.WriteLine("Выберите день недели для записи");
+
+       for (var i = 0; i < availableDays.Count; i++)
+        {
+            dateNow.AddDays(1);
+            availableDays.Add(dateNow);
+        }
+
+        foreach (var a in availableDays)
+        {
+            System.Console.WriteLine($"{a.DayOfWeek} - {a.DayNumber}");
+        }
+    }
+    // нужно отдельно дописать метод с выбором дня, который вызывает выбор и проверку врменеи записи,
+    // а дальше вызывать ее в свитче Date 
+}

@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "dgSpecHash": "x2+kbCd6uG0=",
+  "success": true,
+  "projectFilePath": "/Users/mak/Bots/HaircutRequest/HaircutRequest/HaircutRequest.csproj",
+  "expectedPackageFiles": [
+    "/Users/mak/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/8.0.0/microsoft.extensions.dependencyinjection.abstractions.8.0.0.nupkg.sha512",
+    "/Users/mak/.nuget/packages/microsoft.extensions.options/8.0.0/microsoft.extensions.options.8.0.0.nupkg.sha512",
+    "/Users/mak/.nuget/packages/microsoft.extensions.primitives/8.0.0/microsoft.extensions.primitives.8.0.0.nupkg.sha512",
+    "/Users/mak/.nuget/packages/telegram.bot/22.10.5/telegram.bot.22.10.5.nupkg.sha512"
+  ],
+  "logs": []
+}
