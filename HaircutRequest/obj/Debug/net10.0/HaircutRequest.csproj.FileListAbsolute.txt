@@ -18,3 +18,4 @@
 /Users/mak/Bots/HaircutRequest/HaircutRequest/bin/Debug/net10.0/Telegram.Bot.dll
 /Users/mak/Bots/HaircutRequest/HaircutRequest/obj/Debug/net10.0/HaircutRequest.csproj.AssemblyReference.cache
 /Users/mak/Bots/HaircutRequest/HaircutRequest/obj/Debug/net10.0/HaircutR.A7E62205.Up2Date
+/Users/mak/Bots/HaircutRequest/HaircutRequest/obj/Debug/net10.0/HaircutRequest.sourcelink.json

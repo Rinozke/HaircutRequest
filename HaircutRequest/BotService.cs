@@ -77,16 +77,20 @@
                     case "Алексей" :
                     notFullInfo[chatId].ChouseMaster = text;
                     _stages[chatId] = Stages.Date;
+                    PrintDays();
                     return "Выберите дату";
 
                     case "Максим" :
                     notFullInfo[chatId].ChouseMaster = text;
                     _stages[chatId] = Stages.Date;
+                    PrintDays();
                     return "Выберите дату";
 
                     case "Любой свободный" :
-                    notFullInfo[chatId].ChouseMaster = text;
+                    var getaAnyMaster = GetAnyMaster;
+                    notFullInfo[chatId].ChouseMaster = GetAnyMaster(WorkSchedule schedule, DateOnly date, TimeOnly time, List<string> masters, TimeSpan duraction, Booking bookings);
                     _stages[chatId] = Stages.Date;
+                    
                     return "Выберите дату";
 
                     default :
@@ -188,7 +192,7 @@
     public static bool IsValidDay(string text, out DateOnly date)
     {
 
-     bool isValid = DateOnly.TryParseExact(text, "dd.MM.yyyy",CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly parseDate);
+     bool isValid = DateOnly.TryParseExact(text, "dd.MM",CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly parseDate);
 
      var dayOfWeek = parseDate.DayOfWeek;
      if(!isValid || dayOfWeek == DayOfWeek.Sunday)
@@ -209,21 +213,24 @@
 
         DateOnly twoWeeksDate = dateNow.AddDays(14); 
         
-        availableDays.Add(twoWeeksDate);// сегодня + две недели
-
         System.Console.WriteLine("Выберите день недели для записи");
 
-       for (var i = 0; i < availableDays.Count; i++)
+        while (dateNow <= twoWeeksDate)
         {
-            dateNow.AddDays(1);
             availableDays.Add(dateNow);
+            dateNow = dateNow.AddDays(1);
         }
 
         foreach (var a in availableDays)
         {
-            System.Console.WriteLine($"{a.DayOfWeek} - {a.DayNumber}");
+            if (a.DayOfWeek == DayOfWeek.Sunday)
+            {
+                System.Console.WriteLine($"{a.DayOfWeek} - Выходной");
+            }
+            else
+            {
+                System.Console.WriteLine($"{a.DayOfWeek} - {a.ToString("dd.MM")}");
+            }
         }
     }
-    // нужно отдельно дописать метод с выбором дня, который вызывает выбор и проверку врменеи записи,
-    // а дальше вызывать ее в свитче Date 
 }

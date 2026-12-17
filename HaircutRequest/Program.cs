@@ -5,10 +5,10 @@ class Program
 {
     public static void Main()
     {
-        System.Console.Write("Введите пожалуйта время открытия");
+        System.Console.Write("Введите пожалуйта время открытия \n");
         TimeOnly openTime = TimeOnly.ParseExact(Console.ReadLine()!, "HH:mm", CultureInfo.InvariantCulture);
 
-        System.Console.Write("Введите пожалуйста время закрытия");
+        System.Console.Write("Введите пожалуйста время закрытия \n");
         TimeOnly closeTime = TimeOnly.ParseExact(Console.ReadLine()!, "HH:mm", CultureInfo.InvariantCulture);
 
         System.Console.WriteLine("Здравствуйте, выберите: Оставить заявку");
