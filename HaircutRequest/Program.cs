@@ -14,7 +14,7 @@ class Program
         System.Console.WriteLine("Здравствуйте, выберите: Оставить заявку");
         var schedule = new WorkSchedule{Open = openTime, Close = closeTime};
         BotService service = new(schedule);  
-
+ 
         while(true)
         {
             string text = Console.ReadLine();

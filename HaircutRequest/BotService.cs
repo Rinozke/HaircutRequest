@@ -8,6 +8,11 @@
         Dictionary<long, HaircutRequest> notFullInfo = new Dictionary<long, HaircutRequest>();
         Dictionary<long, Stages> _stages = new Dictionary<long, Stages>();
         private readonly WorkSchedule _schedule;
+        List<string> _masters = new List<string>();
+        TimeSpan _duraction = new();
+        List<Booking> _bookings = new();    
+        Booking booking = new();
+
 
         public BotService(WorkSchedule schedule)
         {
@@ -87,10 +92,10 @@
                     return "Выберите дату";
 
                     case "Любой свободный" :
-                    var getaAnyMaster = GetAnyMaster;
-                    notFullInfo[chatId].ChouseMaster = GetAnyMaster(WorkSchedule schedule, DateOnly date, TimeOnly time, List<string> masters, TimeSpan duraction, Booking bookings);
+                    notFullInfo[chatId].ChouseMaster = text;
+                    PrintDays();
                     _stages[chatId] = Stages.Date;
-                    
+
                     return "Выберите дату";
 
                     default :
@@ -103,6 +108,7 @@
                 {
                     notFullInfo[chatId].DateService = date;
                     _stages[chatId] = Stages.Time;
+                 return "Выберите время записи: ";
                 }
                 else
                 {
@@ -110,15 +116,33 @@
                     _stages[chatId] = Stages.Date;
                     return "Введите рабочий день!";
                 }
+
+                case Stages.Time :
+                HaircutRequest requse = notFullInfo[chatId];
+
+                if (!TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly time)
+                || !GetSlots(requse).Contains(time))
+                {
+                    return "Выберите время из списка";
+                }
+
+                requse.Time = time;
+
+                if (requse.ChouseMaster == "Любой свободный")
+                {
+                    requse.ChouseMaster = GetAnyMaster(_schedule, requse.DateService, time, _masters, requse.Duraction, _bookings)!;
+                }
+
+                _stages[chatId] = Stages.Name;
+                return "Введите ваше имя";
                 
-                return "Введите время записи";
-
-                default :
-                return "Что-то пошло не так";
+                 default : 
+                 return "Что-то пошло не так";
+                
             }
-
         }
-
+    
+    
     public static bool Overlaps(DateTime startA, DateTime endA, DateTime startB, DateTime endB)
     {
         return !(endA <= startB || endB <= startA); // пересекается ли запись 
@@ -204,7 +228,7 @@
         date = parseDate;
         return true;         
     }
-
+    
     public static void PrintDays()
     {
         List<DateOnly> availableDays = new();
@@ -233,4 +257,12 @@
             }
         }
     }
+
+    List<TimeOnly> GetSlots(HaircutRequest r)
+{
+    if (r.ChouseMaster == "Любой свободный")
+        return GetFreeSlotsAny(_schedule, r.DateService, _masters, r.Duraction, _bookings);
+
+    return GetFreeSlot(_schedule, r.DateService, r.ChouseMaster, r.Duraction, _bookings);
+}
 }

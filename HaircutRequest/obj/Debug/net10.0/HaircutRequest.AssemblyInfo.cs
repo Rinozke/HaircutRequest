@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("HaircutRequest")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2a33157d4cfa9eef5ac363ef53b2bad90fde38e9")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1ffb5b867c76432737131d44545aa11c666f8109")]
 [assembly: System.Reflection.AssemblyProductAttribute("HaircutRequest")]
 [assembly: System.Reflection.AssemblyTitleAttribute("HaircutRequest")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
