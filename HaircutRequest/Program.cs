@@ -16,7 +16,7 @@ class Program
         BotService service = new(schedule);  
  
         while(true)
-        {
+        {   
             string text = Console.ReadLine();
             Console.WriteLine(service.HandleMessage(1, text));
         }

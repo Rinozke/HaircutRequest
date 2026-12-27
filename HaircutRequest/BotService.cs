@@ -1,7 +1,8 @@
     using System.Globalization;
     using System.Net.Http.Headers;
     using System.Security.Cryptography.X509Certificates;
-    using Telegram.Bot.Types;
+using System.Text.RegularExpressions;
+using Telegram.Bot.Types;
 
     public class BotService
     {
@@ -13,7 +14,7 @@
         List<Booking> _bookings = new();    
         Booking booking = new();
 
-
+        int count = 0;
         public BotService(WorkSchedule schedule)
         {
             _schedule = schedule;
@@ -135,9 +136,60 @@
 
                 _stages[chatId] = Stages.Name;
                 return "Введите ваше имя";
-                
+
+                case Stages.Name : 
+                notFullInfo[chatId].Name = text;
+                _stages[chatId] = Stages.PhoneNumber;
+
+                return "Введите ваш номер телефона:";
+
+                case Stages.PhoneNumber :
+                string digits = OnlyDigits(text);
+                if(digits.Length < 9 || digits.Length > 12)
+                {
+                    _stages[chatId] = Stages.PhoneNumber;
+                   return "Попробуйте еще раз";
+                    
+                }
+                else
+                {
+                    notFullInfo[chatId].Descriptions = digits;
+                    _stages[chatId] = Stages.Description;
+                    return "Введите желаемую стрижку или пожелания к ней: ";
+                }
+
+                case Stages.Description : 
+                notFullInfo[chatId].Descriptions = text;
+                _stages[chatId] = Stages.Confirmation;
+                var r = notFullInfo[chatId];
+                return $"Проверим вашу заявку:\nВаше имя: {r.Name}\nВаш номеп телефона: {r.PhoneNumber}\nДата записи {r.DateService}\nВремя записи {r.Time}\nОписание проблемы {r.Descriptions}\n Врено: (Да/Нет)";
+
+                case Stages.Confirmation :
+
+                switch(text)
+                {
+                    case "Да" :
+                    var repair = notFullInfo[chatId];
+                    repair.CreatedAt = DateTime.Now;
+                    repair.Id = count++;
+                    _stages[chatId] = Stages.Menu;
+                    SaveRequest(notFullInfo[chatId]);
+                    RequestComleted?.Invoke(repair);
+                    notFullInfo.Remove(chatId);
+                    _stages[chatId] = Stages.Menu;
+                    return "Запись прошла успешно!";
+
+                    case "Нет" :
+                    notFullInfo[chatId] = new HaircutRequest {ChatId = chatId};
+                    _stages[chatId] = Stages.Service;
+                    return "Давайте заполним заявку еще раз.\nВведите желаемую услугу";
+
+                    default :
+                    return "Выберите ( Да / Нет )";
+                }
+
                  default : 
-                 return "Что-то пошло не так";
+                 return "Что-то пошло не так, напишите /start";
                 
             }
         }
@@ -265,4 +317,23 @@
 
     return GetFreeSlot(_schedule, r.DateService, r.ChouseMaster, r.Duraction, _bookings);
 }
+
+public string OnlyDigits (string text)
+    {
+        string pattern = @"\D";
+        string target = "";
+        Regex regex = new(pattern);
+        string isValidPhoneNumber = text.Replace(pattern, target);
+        text = isValidPhoneNumber;
+        
+        return text;
+    }
+
+    public void SaveRequest (HaircutRequest request)
+    {
+        File.AppendAllText("repair.txt", request + Environment.NewLine);
+    }
+
+    public event Action<HaircutRequest>? RequestComleted;
+
 }

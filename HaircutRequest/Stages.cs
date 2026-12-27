@@ -5,6 +5,7 @@ enum Stages
     ChouseMaster,
     Name,
     PhoneNumber,
+    Description,
     Date,
     Time,
     Confirmation
